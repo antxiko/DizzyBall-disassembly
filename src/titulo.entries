@@ -1,0 +1,1 @@
+# Nada de esto se ejecuta mientras esta en la memoria: la unica llamada antes de cargar DATA-2 es a 0xEF00

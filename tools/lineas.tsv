@@ -1,0 +1,178 @@
+1	Adorno de la ficha	Frame of the header
+2	El título: DIZZY BALL, para MSX	The title: DIZZY BALL, for MSX
+3	El copyright, de 1984	The copyright, 1984
+4	A nombre de PONY INC.	To PONY INC.
+5	El autor, según la cinta: M.FUKUMOTO	The author, according to the tape: M.FUKUMOTO
+6	La fecha: 21 de marzo del año 59 de la era Showa, 1984	The date: 21 March, year 59 of the Showa era, 1984
+7	K28X5056, seguramente la referencia del producto	K28X5056, probably the product number
+8	"P O N Y C A", la marca	"P O N Y C A", the brand
+9	Adorno de la ficha	Frame of the header
+10	50 bytes para cadenas, y la memoria desde 0xE000 reservada para el código máquina	50 bytes for strings, and the memory from 0xE000 up reserved for the machine code
+20	La musiquilla de pantalla nueva y de final de partida, primera voz	The jingle for a new screen and for game over, first voice
+30	Segunda voz	Second voice
+40	La continuación del final de partida, primera voz	The rest of the game over tune, first voice
+50	Segunda voz	Second voice
+60	0xF100: las variables del código máquina van con POKE desde aquí	0xF100: the machine code variables are POKEd from here
+70	El récord a 0, byte bajo	High score to 0, low byte
+80	Byte alto	High byte
+90	Los puntos a 0, byte bajo	Score to 0, low byte
+100	Byte alto	High byte
+110	USR1: pintar el tablero	USR1: draw the board
+120	USR2: montar la cueva	USR2: build the cave
+130	USR3: montar las rocas	USR3: build the rocks
+140	USR4: pintar un dibujo de 2 x 2 losetas	USR4: draw a 2 x 2 tile picture
+150	USR5: pintar los puntos	USR5: draw the score
+160	USR6: mirar el récord y pintarlo	USR6: check the high score and draw it
+170	USR7: sumar uno al número de pantalla y pintarlo	USR7: add one to the screen number and draw it
+180	USR8: un paso de la partida	USR8: one step of the game
+190	USR9: GICINI, la rutina de la BIOS que calla el sonido	USR9: GICINI, the BIOS routine that silences the sound
+200	En la pantalla de texto, el título	On the text screen, the title
+210	"Un momento, por favor."	"One moment, please."
+220	Carga el fichero siguiente de la cinta, DATA-1: los dibujos	Loads the next file on the tape, DATA-1: the pictures
+230	SCREEN 2, tinta verde y borde amarillo	SCREEN 2, green ink and yellow border
+240	Suena la musiquilla	Plays the jingle
+250	Monta la pantalla con la rutina de 0xEF00, que acaba de entrar con DATA-1	Sets the screen up with the routine at 0xEF00, just loaded with DATA-1
+260	En la fila 4, las losetas E0 a FF, donde se escribirá el aviso	On row 4, tiles E0 to FF, where the message will be drawn
+270	Y en la fila 18, las del tercio de abajo, para el copyright	And on row 18, those of the bottom third, for the copyright
+280	Para poder escribir letras en SCREEN 2	So that text can be drawn in SCREEN 2
+290	Borra los dibujos de las losetas E0 a FF del tercio de arriba: son las que se ven en la fila 4	Clears tiles E0 to FF of the top third: those shown on row 4
+300	Escribe en ellas "Un momento, por favor."	Draws "One moment, please." in them
+310	Borra las E0 a FF del tercio de abajo: se ven en la fila 18	Clears E0 to FF of the bottom third: shown on row 18
+320	Y escribe el copyright	And draws the copyright
+330	Una bola azul en medio de la pantalla	A blue ball in the middle of the screen
+340	Una pausa, y carga DATA-2, el juego, encima de los dibujos	A pause, then loads DATA-2, the game, over the pictures
+350	Borra el aviso de espera	Clears the waiting message
+360	Escribe "PUSH SPACE KEY" en su sitio	Draws "PUSH SPACE KEY" in its place
+370	El azar, desde el último byte de la ROM: byte bajo	Random numbers, from the last byte of the ROM: low byte
+380	Byte alto	High byte
+390	Espera en la demostración hasta que se pulsa espacio; después mira el récord	Waits in the demo until space is pressed; then checks the high score
+400	Los puntos a 0, byte bajo	Score to 0, low byte
+410	Byte alto	High byte
+420	Pinta el marcador a cero	Draws the score, zero
+430	Pantalla siguiente: suma uno al número y calla el sonido	Next screen: adds one to the number and silences the sound
+440	Monta la pantalla que toca, de cuatro distintas	Builds the screen whose turn it is, out of four
+450	Un paso de la partida. R dice si ha pasado algo	One step of the game. R tells whether anything happened
+460	Nada: otro paso	Nothing: another step
+470	Calla el sonido	Silences the sound
+480	1, muerto; 2, sin tiempo; 3, pantalla acabada	1, dead; 2, out of time; 3, screen finished
+490	Calla el sonido y pinta los hombres que quedan	Silences the sound and draws the men left
+500	Sin hombres: final de partida, y a la demostración	No men left: game over, and back to the demo
+510	Pantalla acabada: a la siguiente	Screen finished: on to the next
+520	Si no, la misma pantalla otra vez, montada de nuevo	Otherwise the same screen again, rebuilt
+530	Separación	Separator
+540	Saca las cifras de los puntos y prepara la demostración	Works out the score digits and sets up the demo
+550	Calla el sonido	Silences the sound
+560	Con la barra de espacio se empieza: ya no es la demostración	The space bar starts the game: no longer the demo
+570	Un paso de la demostración	One step of the demo
+580	Y otra vez	And again
+590	El azar vuelve a empezar, byte bajo	Random numbers start over, low byte
+600	Byte alto	High byte
+610	El número de pantalla a 0	Screen number to 0
+620	Tres hombres, sin hombre extra todavía	Three men, no extra man yet
+630	La primera de las cuatro pantallas, en la primera vuelta	The first of the four screens, in the first round
+640	Pinta los hombres	Draws the men
+650	Separación	Separator
+660	Las filas de la cueva: 8, y una menos por cada vuelta, hasta 3	Rows of the cave: 8, one less per round, down to 3
+670	Monta la cueva y pone al hombre en la fila 2, columna 7	Builds the cave and places the man on row 2, column 7
+680	El bicho de esta pantalla, en uno o dos sitios	This screen's creature, in one or two places
+690	Lo demás es igual en todas	The rest is the same for every screen
+700	Separación	Separator
+710	Monta las rocas, pone al hombre abajo y suma una vuelta	Builds the rocks, places the man at the bottom and adds one round
+720	La cuenta de pasos a 0	Step counter to 0
+730	Sin salto a medias	No jump in progress
+740	El hombre mira a la izquierda	The man faces left
+750	0xF110: el taladro no está en ningún sitio	0xF110: the drill is nowhere
+760	El otro byte	The other byte
+770	Faltan tres faroles	Three lanterns to go
+780	Sin mariposa	No butterfly
+790	Sin surtidores	No spouts
+800	Sin araña	No spider
+810	129 de tiempo	129 units of time
+820	No ha pasado nada todavía	Nothing has happened yet
+830	Prepara la barra del tiempo	Works out the time bar
+840	La pinta	Draws it
+850	Pinta el tablero	Draws the board
+860	Veintiuna notas al azar: un número del 0 al 6...	Twenty-one random notes: a number from 0 to 6...
+870	...que es una letra de la A a la G	...which becomes a letter from A to G
+880	La toca	Plays it
+890	Espera a que acaben	Waits for them to end
+900	Y a jugar	And the game begins
+910	Separación	Separator
+920	Una mariposa en la fila 7, columna 13	A butterfly on row 7, column 13
+930	La cueva	The cave
+940	Dónde está la mariposa, byte bajo	Where the butterfly is, low byte
+950	Byte alto	High byte
+960	Vuelve	Returns
+970	Separación	Separator
+980	Dos surtidores en la fila de abajo, columnas 1 y 14	Two spouts on the bottom row, columns 1 and 14
+990	La cueva	The cave
+1000	Y la mariposa, que aquí no se ve hasta el primer paso	And the butterfly, not seen here until the first step
+1010	Byte alto	High byte
+1020	Hay surtidores	There are spouts
+1030	Vuelve	Returns
+1040	Separación	Separator
+1050	Una araña en la fila de abajo, columna 8	A spider on the bottom row, column 8
+1060	La cueva	The cave
+1070	Dónde está la araña, byte bajo	Where the spider is, low byte
+1080	Byte alto	High byte
+1090	Y la mariposa	And the butterfly
+1100	Byte alto	High byte
+1110	Vuelve	Returns
+1120	Separación	Separator
+1130	Borra el sitio de los hombres: seis columnas...	Clears the men's place: six columns...
+1140	...de la fila 22, con el color del marco	...of row 22, in the frame colour
+1150	Y de la 23	And of row 23
+1160	La columna siguiente	The next column
+1170	Sin hombres, final de partida	No men left, game over
+1180	Los de reserva: todos menos el que juega	The spare ones: all but the one playing
+1190	El dibujo del hombre, desde la loseta AA	The man's picture, from tile AA
+1200	Cada uno, dos columnas más allá	Each one two columns further
+1210	Fila 22	Row 22
+1220	Lo pinta, y a por otro	Draws it, and on to the next
+1230	Vuelve	Returns
+1240	Separación	Separator
+1250	Tres escalas hacia abajo, cada una una octava más grave	Three falling scales, each an octave lower
+1260	Espera a que acaben	Waits for them to end
+1270	Un hombre menos; si era el último, final de partida	One man less; if it was the last one, game over
+1280	Una pausa, y a mirar si toca hombre extra	A pause, then checks for the extra man
+1290	Separación	Separator
+1300	Dos mil puntos, y los pinta	Two thousand points, and draws them
+1310	La pantalla siguiente; tras la cuarta, la primera	The next screen; after the fourth, the first
+1320	La musiquilla	The jingle
+1330	Espera a que acabe	Waits for it to end
+1340	Los puntos, en decenas	The score, in tens
+1350	Al pasar de 10.000 puntos, un hombre más, una sola vez, y su musiquilla	Past 10,000 points, one more man, only once, and its jingle
+1360	Vuelve	Returns
+1370	Separación	Separator
+1380	La música del final de partida	The game over tune
+1390	Mira el récord y lo pinta	Checks the high score and draws it
+1400	Los puntos a 0, byte bajo	Score to 0, low byte
+1410	Byte alto	High byte
+1420	Espera a que acabe la música	Waits for the tune to end
+1430	Vuelve	Returns
+1440	Separación	Separator
+1450	La demostración: una cueva de siete filas	The demo: a cave of seven rows
+1460	La monta	Builds it
+1470	El hombre, en la fila 2, columna 7	The man, on row 2, column 7
+1480	Sin salto a medias	No jump in progress
+1490	Pinta el tablero	Draws the board
+1500	Es la demostración	This is the demo
+1510	127 de tiempo	127 units of time
+1520	La mariposa, byte alto	The butterfly, high byte
+1530	Byte bajo: fila 7, columna 13	Low byte: row 7, column 13
+1540	Sin surtidores	No spouts
+1550	Sin araña	No spider
+1560	El guion, desde el final: byte bajo	The script, from its end: low byte
+1570	Byte alto: 0xE9FF	High byte: 0xE9FF
+1580	Los puntos a 0, byte bajo	Score to 0, low byte
+1590	Byte alto	High byte
+1600	Faltan tres faroles	Three lanterns to go
+1610	El taladro no está en ningún sitio	The drill is nowhere
+1620	El hombre mira a la derecha	The man faces right
+1630	No ha pasado nada todavía	Nothing has happened yet
+1640	El otro byte del taladro	The drill's other byte
+1650	Vuelve	Returns
+1660	Separación	Separator
+1670	Un paso de la demostración; si no ha pasado nada, vuelve	One step of the demo; if nothing happened, returns
+1680	Si no, una pausa y la demostración desde el principio	Otherwise a pause, and the demo from the start
+1690	Y pone el cartel de PUSH SPACE KEY	And puts up the PUSH SPACE KEY sign

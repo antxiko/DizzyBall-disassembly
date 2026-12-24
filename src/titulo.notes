@@ -1,0 +1,113 @@
+B 0xE000 DIZZY BALL: los dibujos. Es el principio de DATA-1, el segundo fichero de la cinta, de 0xE000 a 0xE9FF.
+B 0xE000 Solo esta en la memoria mientras se monta la pantalla (linea 250 del BASIC, rutina 0xEF00): DATA-2 lo pisa entero al entrar.
+B 0xE000 
+B 0xE000 Una loseta son 8 bytes de dibujo, de arriba abajo, y 8 de color: la tinta en los 4 bits altos y el fondo en los 4 bajos.
+B 0xE000 Las cosas del tablero son de 2 x 2 losetas seguidas: arriba izquierda, arriba derecha, abajo izquierda, abajo derecha.
+D 0xE000 0xE300 copia_codigo  los mismos 768 bytes con que empieza DATA-2 (0xE000-0xE2FF, en src/dizzyball.asm). Aqui no los ejecuta nadie
+F 0xE000 16
+B 0xE300 LOS DIBUJOS de las 192 losetas
+D 0xE300 0xE320 dib_vacio  losetas 00-03: la casilla vacia
+F 0xE300 8
+D 0xE320 0xE340 dib_bola_azul  losetas 04-07: la bola azul
+F 0xE320 8
+D 0xE340 0xE360 dib_bola_azul_2  losetas 08-0B: la azul, aplastada
+F 0xE340 8
+D 0xE360 0xE380 dib_bola_amarilla  losetas 0C-0F: la bola amarilla
+F 0xE360 8
+D 0xE380 0xE3A0 dib_bola_amarilla_2  losetas 10-13: la amarilla, aplastada
+F 0xE380 8
+D 0xE3A0 0xE3C0 dib_bola_roja  losetas 14-17: la bola roja
+F 0xE3A0 8
+D 0xE3C0 0xE3E0 dib_bola_roja_2  losetas 18-1B: la roja, aplastada
+F 0xE3C0 8
+D 0xE3E0 0xE400 dib_bola_rota  losetas 1C-1F: una bola que se deshace
+F 0xE3E0 8
+D 0xE400 0xE420 dib_farol_roto  losetas 20-23: el aspa que deja un farol
+F 0xE400 8
+D 0xE420 0xE440 dib_farol  losetas 24-27: el farol
+F 0xE420 8
+D 0xE440 0xE460 dib_roca  losetas 28-2B: la roca
+F 0xE440 8
+D 0xE460 0xE480 dib_arania  losetas 2C-2F: la arania
+F 0xE460 8
+D 0xE480 0xE4A0 dib_escupe  losetas 30-33: lo que escupe
+F 0xE480 8
+D 0xE4A0 0xE4C0 dib_mariposa_1  losetas 34-37: la mariposa, alas abiertas
+F 0xE4A0 8
+D 0xE4C0 0xE4E0 dib_mariposa_2  losetas 38-3B: a medio cerrar
+F 0xE4C0 8
+D 0xE4E0 0xE500 dib_mariposa_3  losetas 3C-3F: cerradas
+F 0xE4E0 8
+D 0xE500 0xE520 dib_hombre_izq  losetas 40-43: el hombre, a la izquierda
+F 0xE500 8
+D 0xE520 0xE540 dib_hombre_izq_2  losetas 44-47: andando a la izquierda
+F 0xE520 8
+D 0xE540 0xE560 dib_hombre_der  losetas 48-4B: a la derecha
+F 0xE540 8
+D 0xE560 0xE580 dib_hombre_der_2  losetas 4C-4F: andando a la derecha
+F 0xE560 8
+D 0xE580 0xE5A0 dib_hombre_vuelta  losetas 50-53: dandose la vuelta
+F 0xE580 8
+D 0xE5A0 0xE5C0 dib_surtidor  losetas 54-57: el surtidor
+F 0xE5A0 8
+D 0xE5C0 0xE5E0 dib_bocanada_1  losetas 58-5B: la bocanada baja
+F 0xE5C0 8
+D 0xE5E0 0xE600 dib_bocanada_2  losetas 5C-5F: la alta
+F 0xE5E0 8
+D 0xE600 0xE650 dib_cifras  losetas 60-69: las cifras, del 0 al 9
+F 0xE600 8
+D 0xE650 0xE658 dib_marco  loseta 6A: el marco, liso
+F 0xE650 8
+D 0xE658 0xE660 dib_sobra_0  loseta 6B: no se escribe
+F 0xE658 8
+D 0xE660 0xE680 dib_high  losetas 6C-6F: HIGH
+F 0xE660 8
+D 0xE680 0xE6A8 dib_score  losetas 70-74: SCORE
+F 0xE680 8
+D 0xE6A8 0xE6B0 dib_s  loseta 75: la S del numero de pantalla
+F 0xE6A8 8
+D 0xE6B0 0xE6C0 dib_sobra_5  losetas 76-77: no se escriben
+F 0xE6B0 8
+D 0xE6C0 0xE720 dib_ponyca  losetas 78-83: el emblema de Ponyca, 6 x 2
+F 0xE6C0 8
+D 0xE720 0xE788 dib_dizzy_1  losetas 84-90: DIZZY BALL, la fila de arriba
+F 0xE720 8
+D 0xE788 0xE790 dib_sobra  loseta 91: una loseta que no se escribe
+F 0xE788 8
+D 0xE790 0xE7F8 dib_dizzy_2  losetas 92-9E: DIZZY BALL, la de abajo
+F 0xE790 8
+D 0xE7F8 0xE800 dib_sobra_2  loseta 9F: una loseta que no se escribe
+F 0xE7F8 8
+D 0xE800 0xE848 dib_barra  losetas A0-A8: la barra del tiempo, de vacia a llena
+F 0xE800 8
+D 0xE848 0xE850 dib_sobra_3  loseta A9: una loseta que no se escribe
+F 0xE848 8
+D 0xE850 0xE870 dib_reserva  losetas AA-AD: el hombre de reserva
+F 0xE850 8
+D 0xE870 0xE890 dib_taladro_arriba  losetas AE-B1: el taladro hacia arriba
+F 0xE870 8
+D 0xE890 0xE8B0 dib_taladro_derecha  losetas B2-B5: hacia la derecha
+F 0xE890 8
+D 0xE8B0 0xE8D0 dib_taladro_abajo  losetas B6-B9: hacia abajo
+F 0xE8B0 8
+D 0xE8D0 0xE8F0 dib_taladro_izquierda  losetas BA-BD: hacia la izquierda
+F 0xE8D0 8
+D 0xE8F0 0xE900 dib_sobra_4  losetas BE-BF: dos losetas que no se escriben
+F 0xE8F0 8
+B 0xE900 LOS COLORES de las losetas 00 a 1F. Los de las otras 160 siguen en 0xEA00, en src/dizzyball.asm
+D 0xE900 0xE920 col_vacio  losetas 00-03: la casilla vacia
+F 0xE900 8
+D 0xE920 0xE940 col_bola_azul  losetas 04-07: la bola azul
+F 0xE920 8
+D 0xE940 0xE960 col_bola_azul_2  losetas 08-0B: la azul, aplastada
+F 0xE940 8
+D 0xE960 0xE980 col_bola_amarilla  losetas 0C-0F: la bola amarilla
+F 0xE960 8
+D 0xE980 0xE9A0 col_bola_amarilla_2  losetas 10-13: la amarilla, aplastada
+F 0xE980 8
+D 0xE9A0 0xE9C0 col_bola_roja  losetas 14-17: la bola roja
+F 0xE9A0 8
+D 0xE9C0 0xE9E0 col_bola_roja_2  losetas 18-1B: la roja, aplastada
+F 0xE9C0 8
+D 0xE9E0 0xEA00 col_bola_rota  losetas 1C-1F: una bola que se deshace
+F 0xE9E0 8

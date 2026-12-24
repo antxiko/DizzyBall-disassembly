@@ -1,0 +1,21 @@
+# Puntos de entrada que el trazado NO puede deducir solo. Al codigo maquina se entra siempre desde el BASIC, con USR: los DEFUSR
+# de las lineas 110 a 190, 250, 420, 540, 830, 840, 1300, 1680 y 1690.
+0xEF00   # USR0, linea 250: la pantalla
+0xE713   # USR1, linea 110
+0xE530   # USR2, linea 120
+0xE583   # USR3, linea 130
+0xE5DE   # USR4, linea 140
+0xE73C   # USR5, linea 150
+0xE754   # USR6, linea 160
+0xE7A4   # USR7, linea 170
+0xE800   # USR8, linea 180: un paso de la partida
+0xE030   # USR0, lineas 420, 540 y 1680
+0xE044   # USR0, linea 1300
+0xE4AE   # USR0, linea 830
+0xE729   # USR0, linea 840
+0xE8AF   # USR0, linea 1690
+
+# Codigo al que no llega nadie: ni USR, ni call, ni jp, ni jr, ni su direccion en ningun dato ni en el programa en BASIC
+0xE7A0   # la rutina del contador de pantallas, sin sumar
+0xE7C4   # una pausa
+0xE8A0   # copia de 0xE889 a 0xE897

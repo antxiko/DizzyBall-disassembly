@@ -1,0 +1,981 @@
+B 0xE000 DIZZY BALL: el codigo maquina, de 0xE000 a 0xEFFF, como esta en la memoria al jugar.
+B 0xE000 Lo dirige el programa en BASIC (src/ball.asm), que llama a estas rutinas con USR.
+B 0xE000 De 0xE000 a 0xE9FF es DATA-2, el tercer fichero de la cinta; de 0xEA00 a 0xEFFF, lo que queda de DATA-1.
+B 0xE000 
+B 0xE000 EL TABLERO: 10 filas de 16 casillas en 0xF000, con 32 bytes de una fila a la siguiente (los 16 de la derecha no son casillas).
+B 0xE000 Cada casilla es un byte: lo de la izquierda dice que hay y lo de la derecha, como se dibuja.
+B 0xE000   00 vacia   01 recien vaciada   11 12 bola azul   21 22 bola amarilla   31 32 bola roja
+B 0xE000   40 41 algo que se acaba de romper   51 52 el hombre mirando a la izquierda   61 62 a la derecha   71 72 dandose la vuelta
+B 0xE000   81 82 83 mariposa   91 farol   A1 A2 bocanada   A3 surtidor   B1 arania   B2 lo que escupe la arania   D1 roca   C1 C3 C5 C7 el taladro
+B 0xE000 
+B 0xE000 LAS VARIABLES
+B 0xE000   F140 cuenta de pasos, hacia atras; F141 sus 4 bits de abajo; F142 los 3; F143 los 2; F144 el 1
+B 0xE000   F145-F146 por que byte de la ROM va el azar; F147 el ultimo byte leido
+B 0xE000   F148-F149 los puntos, en decenas; F14A-F14F sus seis cifras; F150 la pantalla; F151-F152 sus dos cifras
+B 0xE000   F153 que bola se esta moviendo; F154-F155 por que casilla va el repaso del tablero
+B 0xE000   F156 FF en la demostracion, 0 jugando; F157 el disparo; F158 la direccion
+B 0xE000   F159-F15A la casilla del hombre; F15B la segunda mitad del salto; F15C como se dibuja el hombre
+B 0xE000   F15D-F15E la casilla donde esta el taladro; F15F los faroles que faltan
+B 0xE000   F160-F161 la mariposa; F162 como se dibuja; F163 1 si hay surtidores; F164-F165 la arania
+B 0xE000   F166 el tiempo; F168-F169 por donde va el guion de la demostracion; F16A las filas de la cueva
+B 0xE000   F16B que dibujo pintar; F16C-F16D donde; F170-F171 el record, en decenas
+B 0xE000   F17E contra que ha chocado el hombre; F17F 1 muerto, 2 sin tiempo, 3 pantalla acabada; F180-F19F la barra del tiempo
+L 0xE000 cuenta_paso  Descuenta un paso y deja aparte sus bits de abajo, para lo que pasa cada 16, 8, 4 o 2 pasos
+C 0xE000 la cuenta de pasos
+C 0xE004 hacia atras; tras el 0, el 255
+C 0xE006 uno de cada 16 pasos vale 0
+C 0xE009 en 0xF141
+C 0xE00A uno de cada 8
+C 0xE00D en 0xF142
+C 0xE00E uno de cada 4
+C 0xE011 en 0xF143
+C 0xE012 uno si y otro no
+C 0xE015 en 0xF144
+D 0xE017 0xE018 hueco_1  un cero entre dos rutinas
+L 0xE018 azar  Un numero al azar en A: el byte siguiente de la BIOS del ordenador, leyendola hacia atras desde 0x3FFF
+C 0xE018 por donde va
+C 0xE01B ha llegado al principio?
+C 0xE01D todavia no
+C 0xE01F si: sigue desde 0x3000
+L 0xE022 azar_lee
+C 0xE022 el byte de antes
+C 0xE023 y ahi se queda para la proxima
+C 0xE026 el byte de la ROM es el numero
+D 0xE02B 0xE030 hueco_2  cinco ceros entre dos rutinas
+L 0xE030 puntos_0  No suma nada: solo pone al dia las cifras
+C 0xE030 nada
+L 0xE035 puntos_1  Diez puntos: una bola azul rota
+C 0xE035 diez puntos (los puntos van en decenas)
+L 0xE03A puntos_5  Cincuenta puntos: una bola amarilla
+C 0xE03A cincuenta
+L 0xE03F puntos_20  Doscientos puntos: un farol
+C 0xE03F doscientos
+L 0xE044 puntos_200  Dos mil puntos: la pantalla acabada. La llama el BASIC, linea 1300
+C 0xE044 dos mil
+L 0xE047 suma_puntos  Suma DE y saca las cifras
+C 0xE047 los puntos de antes
+C 0xE04B los de ahora
+C 0xE04E donde van las cifras
+C 0xE052 lo que hay que partir en cifras
+C 0xE055 diezmiles
+C 0xE058 cuantas veces cabe
+C 0xE05B DE, lo que sobra
+C 0xE05D la primera cifra
+C 0xE060 millares
+C 0xE069 la segunda
+C 0xE06C centenas
+C 0xE075 la tercera
+C 0xE078 decenas
+C 0xE081 la cuarta
+C 0xE084 unidades
+C 0xE08D la quinta
+C 0xE08F y la sexta, siempre un 0: por eso los puntos van de diez en diez
+L 0xE093 cuantas_veces  Cuantas veces cabe DE en HL: B, y en HL lo que sobra
+C 0xE093 la cuenta
+L 0xE095 resta_otra
+C 0xE096 le quita DE
+C 0xE098 ya no cabia
+C 0xE09A una vez mas
+L 0xE09D se_ha_pasado
+C 0xE09D devuelve lo que quito de mas
+D 0xE09F 0xE0A0 hueco_3  un cero entre dos rutinas
+L 0xE0A0 suena_rueda  Los seis sonidos: cada entrada elige sus trece bytes. Este, una bola que rueda de lado
+C 0xE0A0 una bola rueda
+L 0xE0A5 suena_rompe  Una bola rota
+C 0xE0A5 una bola rota
+L 0xE0AA suena_farol  Un farol cogido
+C 0xE0AA un farol
+L 0xE0AF suena_salto  Un salto
+C 0xE0AF un salto
+L 0xE0B4 suena_muerte  El hombre pierde
+C 0xE0B4 el final del hombre
+L 0xE0B9 suena_paso  Los pasos
+C 0xE0B9 los pasos
+L 0xE0BC suena  Escribe trece registros del PSG con los bytes de HL, del 13 al 1
+C 0xE0BC trece registros
+L 0xE0BE suena_registro
+C 0xE0BE lo que se escribe
+C 0xE0C0 en que registro: primero la forma del volumen, el 13
+C 0xE0C4 el byte siguiente es para el registro de antes
+L 0xE0C8 suelta_bola  En una columna al azar de la fila de arriba pone una bola, o un hueco si no toca bola
+C 0xE0C8 al azar
+C 0xE0CB una columna de las 16
+C 0xE0CD la fila de arriba
+C 0xE0D3 HL, la casilla
+C 0xE0D4 la cuenta de pasos
+C 0xE0D7 un paso de cada 32
+C 0xE0DB una bola roja
+L 0xE0DF prueba_amarilla
+C 0xE0DF otro de cada 32
+C 0xE0E3 una amarilla
+L 0xE0E7 prueba_azul
+C 0xE0E7 dos de cada 32
+C 0xE0EB una azul
+L 0xE0EF no_toca_bola
+C 0xE0EF los otros 28 pasos, nada
+L 0xE0F1 suelta_fin
+C 0xE0F1 lo escribe sin mirar que habia. Si estaba el hombre, lo borra
+D 0xE0F3 0xE0F8 hueco_4  cinco ceros entre dos rutinas
+L 0xE0F8 fuera_tablero  Si HL se sale del tablero, A dice por donde: 1 derecha, 2 izquierda, 3 arriba, 4 abajo; 0, esta dentro
+C 0xE0F9 la mitad de la fila que no es tablero?
+C 0xE0FB no
+C 0xE0FD la primera de esa mitad?
+C 0xE101 se ha salido por la derecha
+L 0xE104 fuera_izquierda
+C 0xE104 la ultima?
+C 0xE108 por la izquierda de la fila de abajo
+L 0xE10B fuera_arriba
+C 0xE10B donde empieza el tablero
+C 0xE110 antes?
+C 0xE115 por arriba
+L 0xE118 fuera_abajo
+C 0xE118 el final de la ultima fila
+C 0xE122 por abajo
+L 0xE125 dentro_tablero
+C 0xE125 dentro
+D 0xE127 0xE128 hueco_5  un cero entre dos rutinas
+L 0xE128 cifras_pantalla  Las dos cifras del numero de pantalla
+C 0xE128 donde van
+C 0xE12C el numero de pantalla
+C 0xE12F solo un byte
+C 0xE131 decenas
+C 0xE139 la primera cifra
+C 0xE13B lo que sobra, la segunda
+D 0xE13D 0xE140 hueco_6  tres ceros entre dos rutinas
+L 0xE140 mira_casilla  Mete en A por la derecha un 0 si una bola puede pasar a la casilla HL, y un 1 si no
+C 0xE140 hace sitio para otra respuesta
+C 0xE142 que hay
+C 0xE145 vacia: se puede
+C 0xE147 el hombre no para a las bolas
+C 0xE14B mire a donde mire
+L 0xE153 mira_borde
+C 0xE154 esta dentro del tablero?
+C 0xE158 no: no se puede
+C 0xE15C un 0, libre
+L 0xE15F mira_ocupada
+C 0xE160 un 1, ocupada
+L 0xE163 mueve_bola  Mueve la bola de HL: abajo si puede; si no, rueda a un lado. E: 0 quieta, 1 cae, 2 rueda
+C 0xE163 cinco respuestas, una por casilla
+C 0xE164 la de la izquierda
+C 0xE168 una fila son 32 bytes
+C 0xE16C abajo a la izquierda
+C 0xE170 la de abajo
+C 0xE174 abajo a la derecha
+C 0xE17B sube una fila
+C 0xE17D la de la derecha
+C 0xE180 otra vez en la bola
+C 0xE181 las cinco respuestas
+C 0xE182 la de abajo, libre?
+C 0xE186 5: cae
+L 0xE18A prueba_izquierda
+C 0xE18A izquierda y abajo a la izquierda, libres las dos?
+C 0xE18E por la izquierda no puede
+C 0xE18F y las dos de la derecha?
+C 0xE193 3: rueda a la derecha
+L 0xE197 bola_quieta
+C 0xE197 no puede moverse
+L 0xE19B prueba_derecha
+C 0xE19C por la izquierda si; y por la derecha?
+C 0xE1A0 7: rueda a la izquierda
+L 0xE1A4 a_cara_o_cruz
+C 0xE1A5 puede a los dos lados: al azar
+C 0xE1AD a la derecha
+L 0xE1B1 a_la_izquierda
+C 0xE1B1 a la izquierda
+L 0xE1B3 hace_movimiento
+C 0xE1B3 la casilla que deja
+C 0xE1B7 a la derecha?
+C 0xE1BD suena que rueda
+C 0xE1C1 al rodar se dibuja aplastada
+L 0xE1C5 hace_caer
+C 0xE1C5 abajo?
+C 0xE1C9 una fila mas abajo
+C 0xE1CA al caer, redonda
+L 0xE1CE hace_izquierda
+C 0xE1CE a la izquierda?
+C 0xE1D8 tambien aplastada
+L 0xE1DC no_se_mueve
+C 0xE1DC se queda donde esta
+L 0xE1DE deja_bola
+C 0xE1DE de que color es
+C 0xE1E1 y como se dibuja
+C 0xE1E2 la bola, en su casilla nueva
+C 0xE1E4 la que deja, recien vaciada
+L 0xE1E8 casilla_anterior  El repaso del tablero, de la ultima casilla a la primera. A = FF cuando ya no quedan
+C 0xE1E8 por donde va
+C 0xE1EE la de antes
+C 0xE1F0 ha pasado a la fila de arriba?
+C 0xE1F7 si: a su ultima casilla, la 15, saltando las 16 que no son tablero
+C 0xE1FB se ha pasado de la primera?
+C 0xE200 se acabo
+L 0xE203 casilla_vale
+C 0xE203 A = 0: hay casilla
+C 0xE204 y se apunta
+L 0xE208 vacia_tablero  Todas las casillas a 0
+C 0xE208 detras de la ultima
+L 0xE20E vacia_otra
+C 0xE212 ya estan todas
+C 0xE213 a 0
+D 0xE216 0xE218 hueco_7  dos FF entre dos rutinas
+L 0xE218 mueve_bolas  Limpia lo roto y mueve las bolas de abajo arriba; al acabar suelta otra
+C 0xE218 detras de la ultima casilla
+L 0xE21E limpia_otra
+C 0xE222 repasado entero
+C 0xE225 la que se vacio en el paso anterior
+C 0xE22B lo que se rompio en el paso anterior
+L 0xE22F limpia_esta
+C 0xE22F ahora si queda vacia
+L 0xE233 bolas_desde_abajo
+C 0xE233 la fila de abajo no se mira: ahi las bolas ya no pueden caer
+L 0xE239 bolas_otra
+C 0xE23D ya estan todas
+C 0xE242 el color de la bola
+C 0xE245 azul?
+C 0xE249 amarilla?
+C 0xE24D o roja?
+L 0xE251 bolas_mueve
+C 0xE254 como se ha movido
+C 0xE255 ha rodado?
+C 0xE259 si: se salta la siguiente, para no mover la misma bola dos veces cuando va a la izquierda
+L 0xE25E bolas_fin
+C 0xE25E y una bola nueva, si toca
+D 0xE262 0xE263 hueco_8  un cero entre dos rutinas
+L 0xE263 mueve_hombre  Saltar, caer, darse la vuelta y andar
+C 0xE263 donde esta
+C 0xE268 deja su casilla vacia. Al final del paso se vuelve a escribir
+C 0xE269 esta a mitad de un salto?
+C 0xE26D no
+C 0xE270 si: hace la segunda mitad y se acabo el salto
+C 0xE277 una fila arriba
+C 0xE27D salto a la derecha?
+C 0xE281 una columna a la derecha
+L 0xE284 salto_izquierda
+C 0xE284 o a la izquierda?
+C 0xE288 una columna a la izquierda
+L 0xE289 salto_llega
+C 0xE289 a ver si cabe
+L 0xE28B mira_suelo
+C 0xE28C la casilla de abajo
+C 0xE291 BC, la de debajo de los pies
+C 0xE294 es el suelo del tablero?
+C 0xE29B que hay debajo
+C 0xE29E nada
+C 0xE2A0 el taladro tampoco sostiene
+L 0xE2A4 cae_hombre
+C 0xE2A5 cae una fila, este tocando lo que este tocando
+L 0xE2A9 con_suelo
+C 0xE2AA apretado el disparo?
+C 0xE2AE si: no se anda. Prueba a bajar, y no cabe
+C 0xE2B0 la direccion
+C 0xE2B5 ninguna
+C 0xE2B6 arriba: salto hacia arriba
+C 0xE2BA arriba a la derecha
+C 0xE2BE para eso hay que mirar a la derecha
+L 0xE2C2 quiere_derecha
+C 0xE2C2 derecha
+C 0xE2C6 mirando a la derecha
+L 0xE2CA quiere_izquierda
+C 0xE2CA izquierda
+C 0xE2CE mirando a la izquierda
+L 0xE2D2 quiere_salto_izquierda
+C 0xE2D2 arriba a la izquierda. Las tres de abajo no hacen nada
+C 0xE2D5 mirando a la izquierda
+L 0xE2D9 trampolin
+C 0xE2D9 un salto que le pilla lejos a 0xE289
+L 0xE2DB mira_a_ese_lado
+C 0xE2DB hacia donde mira
+C 0xE2E0 ya mira hacia ahi?
+C 0xE2E3 miraba a la izquierda
+C 0xE2E7 dandose la vuelta hacia la derecha
+L 0xE2EB vuelta_izquierda
+C 0xE2EB dandose la vuelta hacia la izquierda
+L 0xE2ED guarda_vuelta
+C 0xE2ED darse la vuelta cuesta un paso entero
+L 0xE2F2 anda_o_salta
+C 0xE2F5 derecha
+C 0xE2F9 una columna
+L 0xE2FC anda_izquierda
+C 0xE2FC izquierda
+C 0xE300 una columna
+L 0xE303 salta
+C 0xE303 arriba a la izquierda?
+C 0xE307 ese salto es el 3; el de la derecha, el 2; el recto, el 1
+L 0xE309 empieza_salto
+C 0xE309 la otra mitad, en el paso siguiente
+C 0xE310 una fila arriba
+C 0xE313 el sonido del salto
+L 0xE317 a_ver_si_cabe
+C 0xE317 que hay en la casilla nueva
+C 0xE31A una mariposa: se puede entrar, y se pierde
+C 0xE31F ocupada: se queda donde estaba
+C 0xE321 y dentro del tablero?
+L 0xE327 hombre_llega
+C 0xE327 la casilla nueva
+C 0xE32E sin direccion, el mismo dibujo
+C 0xE334 dandose la vuelta?
+C 0xE337 el dibujo de andar
+D 0xE33D 0xE33E hueco_9  un cero entre dos rutinas
+L 0xE33E taladra  Con el disparo: da un golpe de taladro en la casilla de al lado
+C 0xE33E una fila
+C 0xE341 donde esta el hombre
+C 0xE344 hacia donde
+C 0xE347 arriba
+C 0xE34C la casilla de encima
+L 0xE350 taladra_abajo
+C 0xE350 abajo
+C 0xE355 la de debajo de los pies
+L 0xE358 taladra_derecha
+C 0xE358 derecha
+C 0xE35C la de la derecha
+L 0xE35F taladra_izquierda
+C 0xE35F izquierda. En diagonal no se puede
+C 0xE362 la de la izquierda
+L 0xE363 taladra_mira_lado
+C 0xE363 la direccion
+C 0xE369 dandose la vuelta: vale
+C 0xE36D si mira a la izquierda
+C 0xE372 solo taladra a la izquierda
+L 0xE377 taladra_mira_derecha
+C 0xE378 y si mira a la derecha, solo a la derecha
+L 0xE37B taladra_casilla
+C 0xE37C es del tablero?
+C 0xE382 que hay
+C 0xE385 nada?
+C 0xE389 la direccion...
+C 0xE38C ...con una C delante: el taladro, dibujado hacia ese lado
+L 0xE390 taladra_farol
+C 0xE390 un farol?
+C 0xE395 doscientos puntos
+C 0xE39B el tiempo, al maximo
+C 0xE39E uno menos
+C 0xE3A1 si ya no faltaba ninguno, ahi se queda
+L 0xE3A8 farol_roto
+C 0xE3A8 un aspa donde estaba el farol
+L 0xE3AC taladra_azul
+C 0xE3AC una bola azul?
+C 0xE3B1 diez puntos
+C 0xE3B4 8 de tiempo
+L 0xE3B9 taladra_amarilla
+C 0xE3B9 una amarilla? Las rojas, las rocas y los bichos no se rompen
+C 0xE3BD cincuenta puntos
+C 0xE3C0 32 de tiempo
+L 0xE3C3 bola_rota
+C 0xE3C6 la bola deshecha
+L 0xE3C8 taladra_saca_casilla
+L 0xE3C9 taladra_escribe
+C 0xE3C9 lo que se ve en el sitio del golpe
+C 0xE3CA y donde ha sido
+L 0xE3CE mueve_mariposa  La mariposa revolotea en las cuatro filas de encima de la ultima y borra lo que pisa
+C 0xE3CE donde esta
+C 0xE3D3 deja su casilla vacia
+C 0xE3D4 sin mariposa, la direccion apunta a la ROM y lo escrito se pierde
+C 0xE3D7 la cuenta de 8 pasos
+C 0xE3DA un paso si y otro no...
+C 0xE3DE ...a medio cerrar
+L 0xE3E2 alas_cerradas
+C 0xE3E2 uno de cada cuatro
+C 0xE3E6 cerradas
+L 0xE3EA alas_abiertas
+C 0xE3EA y si no, abiertas
+L 0xE3EC mariposa_dibujo
+C 0xE3EF se mueve uno de cada 8 pasos
+C 0xE3F6 a donde, al azar
+C 0xE3FD un numero del 0 al 7
+C 0xE3FF 0: se queda
+C 0xE401 1: abajo
+L 0xE408 mariposa_arriba
+C 0xE408 2: arriba
+L 0xE411 mariposa_izquierda
+C 0xE411 del 3 al 7: a la izquierda
+C 0xE413 ha salido por la izquierda?
+C 0xE419 vuelve a entrar por la derecha
+L 0xE41B mariposa_filas
+C 0xE41C la fila 5
+C 0xE420 mas arriba no va
+C 0xE426 la ultima fila
+C 0xE42A ni mas abajo
+L 0xE42F mariposa_no_va
+C 0xE42F se queda donde estaba
+L 0xE432 mariposa_llega
+C 0xE438 la escribe sin mirar que habia
+L 0xE43A surtidores  Las bocanadas de los dos surtidores, por turno: ocho pasos una y ocho la otra
+C 0xE43A hay surtidores en esta pantalla?
+C 0xE43F la cuenta de 16 pasos
+C 0xE442 bocanada baja?
+C 0xE446 si
+L 0xE44A bocanada_alta
+C 0xE44A o alta?
+C 0xE44E si
+L 0xE452 sin_bocanada
+C 0xE452 ni una ni otra: la casilla se vacia
+L 0xE454 que_surtidor
+C 0xE454 a cual de los dos le toca
+C 0xE459 encima del de la izquierda, columna 1
+L 0xE45D surtidor_derecho
+C 0xE45D encima del de la derecha, columna 14
+L 0xE461 mueve_arania  La arania va por la fila de abajo detras del hombre y escupe hacia arriba
+C 0xE461 donde esta
+C 0xE467 no hay
+C 0xE46A la cuenta de pasos
+C 0xE46D 16 pasos se mueve y 16 escupe
+C 0xE471 cuatro pasos si y cuatro no
+C 0xE475 lo que escupe
+L 0xE479 arania_limpia
+C 0xE479 uno de cada cuatro pasos no toca la casilla
+C 0xE47E y los otros tres la vacia
+L 0xE480 arania_encima
+C 0xE481 la casilla de encima
+L 0xE485 arania_anda
+C 0xE485 da un paso de cada 8
+C 0xE488 deja su casilla
+C 0xE48A la columna del hombre
+C 0xE490 y la de la arania
+C 0xE493 DE, donde esta ahora
+C 0xE496 misma columna: quieta
+C 0xE498 el hombre esta a la derecha
+C 0xE49A a la izquierda: dos menos y una mas
+L 0xE49C arania_derecha
+C 0xE49C una a la derecha
+L 0xE49D arania_choca
+C 0xE49E un farol?
+C 0xE4A2 u otra arania
+L 0xE4A6 arania_espera
+C 0xE4A6 no pasa: se queda
+L 0xE4A8 arania_llega
+C 0xE4AB la escribe. A las bolas les pasa por encima
+L 0xE4AE gasta_tiempo  Uno menos de tiempo, y la barra
+C 0xE4B1 cuanto queda
+C 0xE4B3 nada: no baja mas
+C 0xE4B5 un paso menos
+L 0xE4B9 tiempo_8  Ocho pasos mas: una bola azul
+C 0xE4B9 ocho
+L 0xE4BD tiempo_32  Treinta y dos mas: una bola amarilla
+C 0xE4BD treinta y dos
+L 0xE4C1 tiempo_lleno  El tiempo al maximo, 255: un farol
+C 0xE4C4 el maximo
+L 0xE4C9 suma_tiempo
+C 0xE4CE mas los nuevos
+C 0xE4D1 sin pasarse de 255
+L 0xE4D3 tiempo_guarda
+L 0xE4D4 barra_tiempo  Reparte el tiempo en 32 trozos de 8 como mucho, para la barra
+C 0xE4D4 los 32 trozos
+C 0xE4D7 E, lo que falta por repartir
+L 0xE4D8 barra_otro
+C 0xE4DA caben 8?
+C 0xE4DE no: el trozo es lo que queda
+C 0xE4DF y para los siguientes, nada
+L 0xE4E3 barra_entero
+C 0xE4E4 un trozo entero
+L 0xE4E6 barra_pone
+C 0xE4E8 el trozo, de 0 a 8
+C 0xE4EC era el ultimo?
+L 0xE4F2 hombre_quieto  Tras dibujarlo andando o girando, el hombre vuelve a su dibujo quieto
+C 0xE4F2 como esta
+C 0xE4F5 estaba girando a la derecha
+C 0xE4F9 ya mira a la derecha
+L 0xE4FD quieto_vuelta_izquierda
+C 0xE4FD girando a la izquierda
+C 0xE501 ya mira a la izquierda
+L 0xE505 quieto_anda_izquierda
+C 0xE505 andando a la izquierda
+C 0xE509 parado
+L 0xE50D quieto_anda_derecha
+C 0xE50D andando a la derecha
+C 0xE510 parado
+L 0xE512 quieto_guarda
+L 0xE516 guion_demo  Las teclas de la demostracion: parejas de direccion y disparo, desde 0xE9FF hacia atras
+C 0xE516 por donde va
+C 0xE51A ha gastado las 80 parejas?
+C 0xE51E si: otra vez desde 0xE9FF
+L 0xE522 guion_lee
+C 0xE523 la direccion
+C 0xE528 el disparo
+C 0xE52C para el paso siguiente
+L 0xE530 monta_cueva  Las pantallas 1, 2 y 3 de cada vuelta: bolas azules con una cueva en medio y cuatro faroles abajo
+C 0xE530 todo vacio
+C 0xE533 de la columna 15 a la fila siguiente
+C 0xE536 desde la segunda fila
+C 0xE539 nueve filas
+C 0xE53B bolas azules
+L 0xE53D cueva_fila
+C 0xE53E dieciseis casillas
+L 0xE540 cueva_bola
+C 0xE540 una bola
+C 0xE548 la fila de abajo
+C 0xE54B un farol
+C 0xE54D cuatro, uno de cada cinco columnas
+L 0xE54F cueva_farol
+C 0xE54F en las columnas 0, 5, 10 y 15
+C 0xE557 de la columna 13 a la 2 de la fila siguiente
+C 0xE55A segunda fila, columna 2
+C 0xE55D cuantas filas: el BASIC pone 8, y una menos por cada vuelta, hasta 3
+L 0xE562 hueco_fila
+C 0xE563 doce casillas
+L 0xE565 hueco_casilla
+C 0xE565 vaciada
+C 0xE56D las variables
+C 0xE571 el hombre empieza en la fila 2, columna 7
+C 0xE575 0xF047
+D 0xE57A 0xE57B hueco_10  un cero entre dos rutinas
+L 0xE57B fila_alterna  Escribe A en ocho casillas, una si y otra no
+C 0xE57B ocho
+L 0xE57D alterna_otra
+C 0xE57E se salta una
+L 0xE583 monta_rocas  La pantalla 4 de cada vuelta: cuatro filas de rocas al tresbolillo, cuatro faroles y una fila de bolas arriba
+C 0xE583 todo vacio
+C 0xE586 una roca
+C 0xE588 fila 1, columnas pares
+C 0xE58E fila 3, columnas impares
+C 0xE594 fila 5, pares
+C 0xE59A fila 7, impares
+C 0xE5A0 un farol
+C 0xE5A2 fila 3, columna 1, en vez de una roca
+C 0xE5A6 fila 3, columna 13
+C 0xE5AA fila de abajo, columna 0
+C 0xE5AE fila de abajo, columna 15
+C 0xE5B2 la fila de arriba
+C 0xE5B5 bolas azules
+C 0xE5B7 las dieciseis
+L 0xE5B9 rocas_bola
+C 0xE5C1 el hombre, abajo, en la columna 7
+C 0xE5C5 0xF127
+C 0xE5C9 sin salto a medias
+C 0xE5CD mirando a la izquierda
+C 0xE5D4 y ya en su casilla
+L 0xE5D7 pinta_loseta  Escribe la loseta A en la direccion HL de la pantalla, y A pasa a la siguiente
+C 0xE5D7 WRTVRM no respeta A
+C 0xE5DC la siguiente
+L 0xE5DE pinta_casilla  Un dibujo de 2 x 2 losetas seguidas: la primera, en 0xF16B; donde, en 0xF16C. Es la USR4
+C 0xE5DE a la fila de debajo
+C 0xE5E1 donde
+C 0xE5E4 la primera loseta
+C 0xE5E7 arriba a la izquierda
+C 0xE5EB arriba a la derecha
+C 0xE5EF abajo a la izquierda
+C 0xE5F3 abajo a la derecha
+L 0xE5F7 donde_se_pinta  Pasa la casilla del repaso a su sitio en la pantalla
+C 0xE5F7 el tablero empieza en la tercera fila de losetas
+C 0xE5FA la casilla
+C 0xE5FE filas 0 a 7?
+C 0xE602 las dos de abajo, en el ultimo tercio
+L 0xE606 pinta_tercio
+C 0xE606 de la fila 4 a la 7?
+C 0xE60A las cuatro primeras
+L 0xE60E pinta_tercio_2
+C 0xE60E las cuatro del medio
+L 0xE610 pinta_dobla
+C 0xE610 fuera lo que ya se ha contado
+C 0xE612 dos losetas por casilla, y dos filas por fila
+C 0xE615 ahi se pinta
+L 0xE619 que_dibujo  De lo que hay en la casilla a su primera loseta
+C 0xE619 la casilla del repaso
+C 0xE61C lo que hay
+L 0xE61D dibujo_de_a  La misma cuenta, con lo que venga en A
+C 0xE621 vacia: negra
+L 0xE625 dib_01
+C 0xE629 recien vaciada: negra
+L 0xE62D dib_11
+C 0xE631 bola azul
+L 0xE635 dib_12
+C 0xE639 bola azul, aplastada
+L 0xE63D dib_21
+C 0xE641 bola amarilla
+L 0xE645 dib_22
+C 0xE649 amarilla, aplastada
+L 0xE64D dib_31
+C 0xE651 bola roja
+L 0xE655 dib_32
+C 0xE659 roja, aplastada
+L 0xE65D dib_40
+C 0xE661 una bola que se deshace
+L 0xE665 dib_41
+C 0xE669 un farol que desaparece
+L 0xE66D dib_51
+C 0xE671 el hombre, a la izquierda
+L 0xE675 dib_52
+C 0xE679 andando a la izquierda
+L 0xE67D dib_61
+C 0xE681 a la derecha
+L 0xE685 dib_62
+C 0xE689 andando a la derecha
+L 0xE68D dib_71
+C 0xE691 dandose la vuelta
+L 0xE695 dib_72
+C 0xE699 el mismo dibujo hacia el otro lado
+L 0xE69D dib_81
+C 0xE6A1 la mariposa, alas abiertas
+L 0xE6A5 dib_82
+C 0xE6A9 a medio cerrar
+L 0xE6AD dib_83
+C 0xE6B1 cerradas
+L 0xE6B5 dib_91
+C 0xE6B9 el farol
+L 0xE6BD dib_D1
+C 0xE6C1 la roca
+L 0xE6C5 dib_A1
+C 0xE6C9 la bocanada baja
+L 0xE6CD dib_A2
+C 0xE6D1 la alta
+L 0xE6D5 dib_A3
+C 0xE6D9 el surtidor
+L 0xE6DD dib_B1
+C 0xE6E1 la arania
+L 0xE6E5 dib_B2
+C 0xE6E9 lo que escupe
+L 0xE6ED dib_C1
+C 0xE6F1 el taladro hacia arriba
+L 0xE6F5 dib_C3
+C 0xE6F9 hacia la derecha
+L 0xE6FD dib_C5
+C 0xE701 hacia abajo
+L 0xE705 dib_C7
+C 0xE709 hacia la izquierda
+L 0xE70D dib_nada
+C 0xE70D lo que no este en la lista, negro
+L 0xE70F dibujo_guarda
+C 0xE70F la primera loseta
+L 0xE713 pinta_tablero  Las 160 casillas, una a una, de la ultima a la primera. Es la USR1
+C 0xE713 detras de la ultima
+L 0xE719 pinta_otra
+C 0xE71D ya estan todas
+C 0xE71E que se pinta
+C 0xE721 donde
+L 0xE729 pinta_barra  La barra del tiempo, en la segunda fila de la pantalla
+C 0xE729 los 32 trozos
+C 0xE72C fila 1, columna 0
+L 0xE731 barra_loseta
+C 0xE732 de la loseta A0, vacia, a la A8, llena
+L 0xE73C pinta_puntos  Los puntos. Es la USR5
+C 0xE73C fila 0, columna 19
+L 0xE741 pinta_record
+C 0xE741 fila 0, columna 6
+L 0xE744 pinta_cifras
+C 0xE744 las seis cifras
+L 0xE749 cifra_otra
+C 0xE74A de la loseta 60, el 0, a la 69, el 9
+L 0xE754 mira_record  Si los puntos pasan del record, son el record; y lo pinta. Es la USR6
+C 0xE754 los puntos
+C 0xE757 el record
+C 0xE75D cual es mayor?
+C 0xE762 record nuevo
+L 0xE767 no_es_record
+C 0xE767 el de antes
+L 0xE768 record_pinta
+C 0xE768 para sacar las cifras lo deja donde los puntos: el BASIC los pone luego a 0
+L 0xE772 mira_choque  Si en la casilla del hombre ya no esta el, ha muerto. Cualquier cosa vale, hasta una casilla vacia
+C 0xE772 donde esta
+C 0xE775 que hay ahora
+C 0xE776 para el parpadeo de despues
+C 0xE77B sigue ahi, mirando a la izquierda
+C 0xE77E a la derecha
+C 0xE781 o dandose la vuelta
+C 0xE784 1: ha muerto
+L 0xE78A mira_tiempo  Si el primer trozo de la barra esta a 0, se acabo el tiempo
+C 0xE78A el primer trozo
+C 0xE78F 2: sin tiempo
+L 0xE795 mira_faroles  Si no falta ningun farol, pantalla acabada
+C 0xE795 los que faltan: el BASIC pone 3, aunque en la pantalla hay 4
+C 0xE79A 3: acabada
+L 0xE7A0 pantalla_sin_sumar  Pondria el numero de pantalla sin sumar. No la llama nadie
+C 0xE7A0 cero
+L 0xE7A4 otra_pantalla  Suma uno al numero de pantalla y lo pinta. Es la USR7
+C 0xE7A4 una mas
+L 0xE7A6 pantalla_suma
+C 0xE7A6 el numero de pantalla
+C 0xE7AE sus dos cifras
+C 0xE7B1 fila 0, columna 29
+L 0xE7B9 pantalla_cifra
+C 0xE7BA de la loseta 60 a la 69
+L 0xE7C4 espera_larga  Una pausa de 65.025 vueltas. No la llama nadie
+C 0xE7C4 255 vueltas de...
+L 0xE7C6 espera_larga_1
+C 0xE7C7 ...255 vueltas
+L 0xE7C9 espera_larga_2
+L 0xE7D0 parpadea  Pinta el dibujo de A en la casilla del hombre y espera un poco
+C 0xE7D0 su primera loseta
+C 0xE7D6 una pausa corta
+L 0xE7D8 parpadea_espera
+L 0xE7DC muerte  El hombre y lo que lo ha matado, uno encima de otro, 255 veces
+C 0xE7DC la casilla del hombre
+C 0xE7E2 en que parte de la pantalla
+C 0xE7E5 255 veces
+L 0xE7E7 muerte_otra
+C 0xE7E8 el hombre
+C 0xE7EE y lo que habia en su casilla
+D 0xE7F8 0xE800 hueco_11  ocho ceros entre dos rutinas
+B 0xE800 UN PASO DE LA PARTIDA. El BASIC la llama una y otra vez (linea 450) hasta que 0xF17F deja de ser 0.
+L 0xE800 paso  Todo lo que se mueve en un paso, en este orden. Es la USR8
+C 0xE800 la mariposa
+C 0xE803 los surtidores
+C 0xE806 la arania
+C 0xE809 un paso menos de tiempo
+C 0xE80C la cuenta de pasos
+C 0xE80F las bolas
+C 0xE812 algo ha caido encima del hombre?
+C 0xE815 si ha muerto...
+C 0xE819 ...ya no se mueve
+C 0xE81B es la demostracion?
+C 0xE822 entonces, las teclas del guion
+L 0xE827 lee_teclas
+C 0xE827 GTSTCK con A = 0: las flechas del teclado
+C 0xE830 GTTRIG con A = 0: la barra de espacio
+L 0xE836 paso_hombre
+C 0xE836 salta, cae o anda
+C 0xE839 con el disparo apretado...
+C 0xE83F ...taladra
+L 0xE844 paso_suena
+C 0xE847 a la derecha
+C 0xE84B o a la izquierda
+C 0xE84F suenan los pasos, ande o no
+L 0xE852 paso_pinta
+C 0xE852 como se dibuja el hombre
+C 0xE858 el hombre, en su casilla
+C 0xE859 la barra del tiempo
+C 0xE85C los puntos
+C 0xE85F queda tiempo?
+C 0xE862 quedan faroles?
+C 0xE865 el tablero entero
+L 0xE868 paso_acaba
+C 0xE868 ha pasado algo?
+C 0xE86E pantalla acabada: el BASIC se encarga
+C 0xE871 ha muerto, o no le queda tiempo
+C 0xE874 el parpadeo
+L 0xE878 paso_espera
+C 0xE878 lo que marca la velocidad del juego: cuatro veces 255 vueltas
+L 0xE87A espera_otra
+L 0xE87D espera_vuelta
+C 0xE883 el hombre, parado
+C 0xE886 y otra vez el tablero entero: cada paso son dos imagenes
+C 0xE889 donde ha dado el taladro
+C 0xE88D 0xF110: en ningun sitio
+C 0xE892 la casilla se vacia, pero sin pintarla: el taladro se ve hasta el paso siguiente
+C 0xE893 ya no hay taladro
+D 0xE89A 0xE8A0 hueco_12  seis ceros entre dos rutinas
+L 0xE8A0 copia_del_taladro  Las mismas instrucciones que 0xE889-0xE897, sin nadie que las llame. Detras iria el cartel
+C 0xE8A0 lo mismo que 0xE889
+L 0xE8AF cartel_demo  En la demostracion escribe PUSH SPACE KEY encima del tablero
+C 0xE8AF es la demostracion?
+C 0xE8B4 no
+C 0xE8B5 dieciseis losetas
+C 0xE8B7 fila 4, columna 23, y hacia la izquierda
+C 0xE8BA las que dibujo el BASIC en la linea 360
+L 0xE8BC cartel_loseta
+D 0xE8C6 0xE8CE resto_1  E7, CD 3C E7, CD 54 E7: el final de una rutina borrada que llamaba a 0xE73C y a 0xE754. Aqui no llega nadie
+D 0xE8CE 0xE8D4 resto_2  FF hasta donde llegaba
+D 0xE8D4 0xE900 hueco_13  ceros hasta los sonidos
+F 0xE8D4 16
+B 0xE900 LOS SEIS SONIDOS. Trece bytes para los registros del PSG, del 13 al 1; los tres que sobran hasta 16, a cero.
+B 0xE900 El orden: forma del volumen (13), su velocidad (12 y 11), volumenes de C, B y A (10, 9 y 8; 0x10 = el que marca la forma),
+B 0xE900 canales abiertos (7), ruido (6), y las notas de C, B y A (5 a 1; falta el 0, que nadie escribe).
+B 0xE900 No importa que falte: los seis llevan el volumen de A a 0, y las notas 0 y 1 son del canal A.
+D 0xE900 0xE910 son_rueda  una bola que rueda
+F 0xE900 16
+D 0xE910 0xE920 son_rompe  una bola rota
+F 0xE910 16
+D 0xE920 0xE930 son_farol  un farol cogido
+F 0xE920 16
+D 0xE930 0xE940 son_salto  un salto
+F 0xE930 16
+D 0xE940 0xE950 son_muerte  el final del hombre
+F 0xE940 16
+D 0xE950 0xE960 son_paso  los pasos
+F 0xE950 16
+D 0xE960 0xEA00 guion  LA DEMOSTRACION: 80 parejas (disparo, direccion) que se leen de la ultima a la primera
+F 0xE960 16
+B 0xEA00 LOS COLORES de las losetas 20 a BF. Son la continuacion de los de 0xE900, que DATA-2 ya ha pisado.
+B 0xEA00 Los lee una vez la rutina de 0xEF00, antes de cargar DATA-2; despues no los usa nadie.
+D 0xEA00 0xEA20 col_farol_roto  losetas 20-23: el aspa que deja un farol
+F 0xEA00 8
+D 0xEA20 0xEA40 col_farol  losetas 24-27: el farol
+F 0xEA20 8
+D 0xEA40 0xEA60 col_roca  losetas 28-2B: la roca
+F 0xEA40 8
+D 0xEA60 0xEA80 col_arania  losetas 2C-2F: la arania
+F 0xEA60 8
+D 0xEA80 0xEAA0 col_escupe  losetas 30-33: lo que escupe
+F 0xEA80 8
+D 0xEAA0 0xEAC0 col_mariposa_1  losetas 34-37: la mariposa, alas abiertas
+F 0xEAA0 8
+D 0xEAC0 0xEAE0 col_mariposa_2  losetas 38-3B: a medio cerrar
+F 0xEAC0 8
+D 0xEAE0 0xEB00 col_mariposa_3  losetas 3C-3F: cerradas
+F 0xEAE0 8
+D 0xEB00 0xEB20 col_hombre_izq  losetas 40-43: el hombre, a la izquierda
+F 0xEB00 8
+D 0xEB20 0xEB40 col_hombre_izq_2  losetas 44-47: andando a la izquierda
+F 0xEB20 8
+D 0xEB40 0xEB60 col_hombre_der  losetas 48-4B: a la derecha
+F 0xEB40 8
+D 0xEB60 0xEB80 col_hombre_der_2  losetas 4C-4F: andando a la derecha
+F 0xEB60 8
+D 0xEB80 0xEBA0 col_hombre_vuelta  losetas 50-53: dandose la vuelta
+F 0xEB80 8
+D 0xEBA0 0xEBC0 col_surtidor  losetas 54-57: el surtidor
+F 0xEBA0 8
+D 0xEBC0 0xEBE0 col_bocanada_1  losetas 58-5B: la bocanada baja
+F 0xEBC0 8
+D 0xEBE0 0xEC00 col_bocanada_2  losetas 5C-5F: la alta
+F 0xEBE0 8
+D 0xEC00 0xEC50 col_cifras  losetas 60-69: las cifras, del 0 al 9
+F 0xEC00 8
+D 0xEC50 0xEC58 col_marco  loseta 6A: el marco, liso
+F 0xEC50 8
+D 0xEC58 0xEC60 col_sobra_0  loseta 6B: no se escribe
+F 0xEC58 8
+D 0xEC60 0xEC80 col_high  losetas 6C-6F: HIGH
+F 0xEC60 8
+D 0xEC80 0xECA8 col_score  losetas 70-74: SCORE
+F 0xEC80 8
+D 0xECA8 0xECB0 col_s  loseta 75: la S del numero de pantalla
+F 0xECA8 8
+D 0xECB0 0xECC0 col_sobra_5  losetas 76-77: no se escriben
+F 0xECB0 8
+D 0xECC0 0xED20 col_ponyca  losetas 78-83: el emblema de Ponyca, 6 x 2
+F 0xECC0 8
+D 0xED20 0xED88 col_dizzy_1  losetas 84-90: DIZZY BALL, la fila de arriba
+F 0xED20 8
+D 0xED88 0xED90 col_sobra  loseta 91: una loseta que no se escribe
+F 0xED88 8
+D 0xED90 0xEDF8 col_dizzy_2  losetas 92-9E: DIZZY BALL, la de abajo
+F 0xED90 8
+D 0xEDF8 0xEE00 col_sobra_2  loseta 9F: una loseta que no se escribe
+F 0xEDF8 8
+D 0xEE00 0xEE48 col_barra  losetas A0-A8: la barra del tiempo, de vacia a llena
+F 0xEE00 8
+D 0xEE48 0xEE50 col_sobra_3  loseta A9: una loseta que no se escribe
+F 0xEE48 8
+D 0xEE50 0xEE70 col_reserva  losetas AA-AD: el hombre de reserva
+F 0xEE50 8
+D 0xEE70 0xEE90 col_taladro_arriba  losetas AE-B1: el taladro hacia arriba
+F 0xEE70 8
+D 0xEE90 0xEEB0 col_taladro_derecha  losetas B2-B5: hacia la derecha
+F 0xEE90 8
+D 0xEEB0 0xEED0 col_taladro_abajo  losetas B6-B9: hacia abajo
+F 0xEEB0 8
+D 0xEED0 0xEEF0 col_taladro_izquierda  losetas BA-BD: hacia la izquierda
+F 0xEED0 8
+D 0xEEF0 0xEF00 col_sobra_4  losetas BE-BF: dos losetas que no se escriben
+F 0xEEF0 8
+B 0xEF00 LA PANTALLA. Es de DATA-1 y se ejecuta una sola vez, antes de cargar DATA-2 (linea 250 del BASIC).
+B 0xEF00 Los dibujos y los colores que lee estan en src/titulo.asm.
+L 0xEF00 monta_pantalla  Sube las 192 losetas a los tres tercios de SCREEN 2 y escribe los rotulos fijos
+C 0xEF00 la loseta 0, negra
+C 0xEF05 las 24 filas
+C 0xEF0B los dibujos de las losetas
+C 0xEF0E el tercio de arriba
+C 0xEF11 192 de 8 bytes
+C 0xEF1A el del medio
+C 0xEF26 el de abajo
+C 0xEF2F los colores
+C 0xEF32 arriba
+C 0xEF3E en medio
+C 0xEF4A abajo
+C 0xEF53 la loseta lisa del marco
+C 0xEF55 dos filas
+C 0xEF58 las dos de arriba
+C 0xEF60 otras dos
+C 0xEF63 las dos de abajo
+C 0xEF69 salta por encima de la rutina de los rotulos
+L 0xEF6B losetas_seguidas  B losetas seguidas, desde la D, en la direccion HL
+C 0xEF6F la loseta siguiente
+C 0xEF70 en la columna siguiente
+L 0xEF74 rotulos
+C 0xEF74 desde la loseta 6C
+C 0xEF76 fila 0, columna 1
+C 0xEF79 HIGH
+C 0xEF7E columna 13
+C 0xEF81 SCORE
+C 0xEF86 la 75, una S
+C 0xEF87 columna 27: el numero de pantalla
+C 0xEF8D desde la 78, el emblema de Ponyca
+C 0xEF8F fila 22, columna 1
+C 0xEF92 seis losetas
+C 0xEF97 y otras seis debajo
+C 0xEF9F el rotulo DIZZY BALL, columna 9
+C 0xEFA2 trece losetas
+C 0xEFA7 se salta la 91
+C 0xEFA8 la segunda fila del rotulo
+D 0xEFB1 0xF000 relleno  FF hasta el final del fichero
+L 0xE096 resta_de
+L 0xE2A5 cae_una
+L 0xE2D7 mira_lado_salta
+L 0xE320 cabe_o_no
+L 0xE4B6 tiempo_baja
+L 0xE693 dibujo_salta  Otro trampolin hasta 0xE70F
+L 0xE84F paso_anda
+L 0xE865 paso_tablero
+L 0xE898 al_cartel
+C 0xE033 de aqui a 0xE042, todas acaban en la misma suma
+C 0xE091 la sexta cifra
+C 0xE0A3 de aqui a 0xE0B7, todas al mismo sitio
+C 0xE0D0 la columna, en 16 bits
+C 0xE143 lo que hay, sin como se dibuja
+C 0xE178 una fila
+C 0xE1A9 par o impar
+C 0xE1B4 una fila son 32 bytes
+C 0xE1BB una casilla a la derecha
+C 0xE1D2 una a la izquierda
+C 0xE1E6 01, que en el paso siguiente pasa a 0
+C 0xE1EB donde empieza el tablero
+C 0xE214 otra
+C 0xE224 que hay
+C 0xE231 otra
+C 0xE23F que hay
+C 0xE251 a ver a donde va
+C 0xE25C otra
+C 0xE266 01, recien vaciada
+C 0xE271 a cero: no hay tercera mitad
+C 0xE29C sin como se dibuja
+C 0xE2A7 a ver si cabe ahi
+C 0xE2F2 a donde
+C 0xE318 sin como se dibuja
+C 0xE32A y a donde iba
+C 0xE339 52 o 62
+C 0xE38E la casilla queda vacia al acabar el paso
+C 0xE398 su sonido
+C 0xE3A5 y ya faltan menos
+C 0xE3C3 su sonido
+C 0xE3D1 01, recien vaciada
+C 0xE3EC con el que se escribira
+C 0xE405 una fila abajo
+C 0xE40D una fila arriba
+C 0xE432 su casilla nueva
+C 0xE464 una fila
+C 0xE483 lo escupido o el hueco, sin mirar que habia. Si estaba el hombre, lo borra
+C 0xE49D que hay ahi
+C 0xE4A8 su casilla nueva
+C 0xE4B7 y la barra
+C 0xE4F0 el siguiente
+C 0xE522 un byte
+C 0xE527 y otro
+C 0xE545 la fila siguiente: saltos de 32
+C 0xE561 a cero
+C 0xE57F y pone la otra
+C 0xE5D1 la casilla del hombre
+C 0xE5EE en la fila de losetas de debajo
+C 0xE724 las cuatro losetas
+C 0xE727 y la siguiente
+C 0xE72F treinta y dos
+C 0xE747 seis
+C 0xE765 a pintarlo
+C 0xE76B saca las cifras del record
+C 0xE76E y las pinta
+C 0xE786 lo mira el BASIC en la linea 450
+C 0xE791 lo mismo
+C 0xE79C lo mismo
+C 0xE7AB guardado
+C 0xE7D3 en la pantalla
+C 0xE825 y las obedece igual que las del teclado
+C 0xE82A la direccion: 0 ninguna, 1 arriba, y en el sentido del reloj hasta 8
+C 0xE833 FF si esta apretada
+C 0xE855 la casilla del hombre
+C 0xE895 no hay taladro que quitar
+C 0xE898 en la demostracion, el cartel
+C 0xE8AC lo mismo que 0xE895
+C 0xE8C2 las losetas, de la F6 a la E7
+C 0xEF7B las cuatro
+C 0xEF83 las cinco
+C 0xEF94 la mitad de arriba
+C 0xEF9C la de abajo
+C 0xEFA4 la primera fila
+C 0xEFAD la segunda

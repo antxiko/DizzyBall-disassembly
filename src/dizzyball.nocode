@@ -1,0 +1,4 @@
+# Son dibujos: los leen los LDIRVM de 0xEF14 a 0xEF50, que ya se han ejecutado
+0xEA00 0xEF00 # los colores de las losetas 20 a BF
+# Y los sonidos y el guion, que leen 0xE0BE y 0xE522
+0xE900 0xEA00 # los sonidos y el guion
