@@ -4,7 +4,7 @@
 
 ## Who owns what
 
-**The game is not ours.** *Dizzy Ball* is a **Pony** game (1983) for the MSX. All rights over the game remain with
+**The game is not ours.** *Dizzy Ball* is a game by **Pony** (1984, Ponyca label) for the MSX. All rights over the game remain with
 their holders.
 
 **What is ours** are the tools in this repository, the comments in the listing,
